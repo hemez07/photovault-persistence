@@ -1,0 +1,64 @@
+version: "3.9"
+
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: photovault-minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    volumes:
+      - photovault-minio:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: photovault-db
+    environment:
+      POSTGRES_DB: photovault
+      POSTGRES_USER_FILE: /run/secrets/db_user
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    volumes:
+      - photovault-postgres:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql
+    secrets:
+      - db_user
+      - db_password
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d photovault"]
+      interval: 30s
+      timeout: 30s
+      retries: 5
+
+  backup:
+    build:
+      context: .
+      dockerfile: Dockerfile.backup
+    container_name: photovault-backup
+    volumes:
+      - ./backups:/backups
+      - ./scripts:/scripts
+      - photovault-postgres:/var/lib/postgresql/data:ro
+      - photovault-minio:/data:ro
+    secrets:
+      - backup_key
+
+volumes:
+  photovault-minio:
+  photovault-postgres:
+
+secrets:
+  db_user:
+    file: ./secrets/db_user.txt
+  db_password:
+    file: ./secrets/db_password.txt
+  backup_key:
+    file: ./secrets/backup_key.txt

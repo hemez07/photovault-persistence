@@ -1,0 +1,21 @@
+# Docker volumes and containers
+**/volumes/
+**/docker-compose.override.yml
+
+# Docker secrets (sensitive)
+secrets/
+*.env
+
+# Backup and restore files
+backups/
+restore/
+
+# Node/VSCode/Python stuff (optional)
+.vscode/
+*.log
+*.pyc
+__pycache__/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
